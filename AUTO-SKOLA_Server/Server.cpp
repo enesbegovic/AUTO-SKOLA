@@ -42,6 +42,42 @@ int main() {
 	std::mutex sesijeMutex;
 	std::mutex ulogeMutex;
 	baza.KreirajTabelu();
+	int BrAdmina = baza.BrojAdmina("admin");
+	if (BrAdmina == -1) {
+		std::cout << "Greska Baze" << std::endl;
+		return 1;
+	}
+	if (BrAdmina == 0) {
+		char* lozinka=nullptr;
+		size_t velicina = 0;
+		_dupenv_s(&lozinka, &velicina, "ADMIN_PASSWORD");
+		string lozinkaStr;
+		if (lozinka != nullptr) {
+			lozinkaStr = lozinka;
+			free(lozinka);
+		}
+		if (lozinkaStr.empty()) {
+			std::cout << "Greska:Prazna lozinka" << std::endl;
+			return 1;
+		}
+		char hash[crypto_pwhash_STRBYTES];
+		if (crypto_pwhash_str(hash, lozinkaStr.c_str(),lozinkaStr.size(), crypto_pwhash_OPSLIMIT_INTERACTIVE, crypto_pwhash_MEMLIMIT_INTERACTIVE) != 0) {
+			std::cout << "Greska pri hashiranju" << std::endl;
+			return 1;
+		}
+		try {
+			const string adminIme = "enes";
+			baza.DodajKorisnika(adminIme, hash);
+			if (!baza.DodajUlogu(adminIme, "admin")) {
+				std::cout << "Greska pri postavljanju uloge korisniku" << std::endl;
+				return 1;
+			}
+		}
+		catch (const std::exception& e) {
+			std::cout << "Greska pri kreiranju admina:" << e.what() << std::endl;
+			return 1;
+		}
+	}
 	httplib::SSLServer server("cert.pem","key.pem");
 	if (!server.is_valid()) {
 		std::cout << "Greska: certifikat ili kljuc nije ucitan" << std::endl;
