@@ -94,14 +94,17 @@ int main() {
 			std::lock_guard<mutex>lock(sesijeMutex);
 			auto it = sesije.find(token);
 			if (it != sesije.end() && it->second.istice > std::chrono::steady_clock::now()) {
-				bool Mijenja = (req.method == "POST" || req.method == "PUT" || req.method == "DELETE")
-				&& req.path != "/logout";
-				if (Mijenja && it->second.Uloga != "admin") {
-					res.status = 403;
-					res.set_content("{\"Greska\":\"Nemate dozvolu za ovu akciju\"}", "application/json");
-					return httplib::Server::HandlerResponse::Handled;
+				bool DozvoljenoPrijavljenima = (req.method == "GET" && (req.path.rfind("/Automobili", 0) == 0 || req.path.rfind("/Kandidati", 0) == 0 || req.path.rfind("/Polaganja", 0) == 0))
+					|| req.path == "/logout";
+				if (DozvoljenoPrijavljenima) {
+					return httplib::Server::HandlerResponse::Unhandled;
 				}
-				return httplib::Server::HandlerResponse::Unhandled;
+				if (it->second.Uloga == "admin") {
+					return httplib::Server::HandlerResponse::Unhandled;
+				}
+				res.status = 403;
+				res.set_content("{\"Greska\":\"Nemate dozvolu za ovu akciju\"}", "application/json");
+				return httplib::Server::HandlerResponse::Handled;
 			}
 		}
 		res.status = 401;
